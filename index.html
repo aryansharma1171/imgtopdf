@@ -98,7 +98,9 @@
         /* --- Controls & Inputs --- */
         .form-group { margin-bottom: 16px; }
         .form-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem;}
-        select {
+        
+        /* [ADDED/UPDATED STYLING] Unified styling for select and text input elements */
+        select, input[type="text"] {
             width: 100%;
             padding: 10px 12px;
             border-radius: 8px;
@@ -106,11 +108,11 @@
             background: var(--bg-color);
             color: var(--text-main);
             font-size: 1rem;
-            cursor: pointer;
             outline: none;
             transition: var(--transition);
         }
-        select:focus { border-color: var(--primary); }
+        select { cursor: pointer; }
+        select:focus, input[type="text"]:focus { border-color: var(--primary); }
 
         /* --- Drop Zone --- */
         .drop-zone {
@@ -272,6 +274,11 @@
                 </select>
             </div>
 
+            <div class="form-group">
+                <label for="file-name-input">PDF File Name</label>
+                <input type="text" id="file-name-input" placeholder="AS_Images_to_PDF" value="AS_Images_to_PDF" autocomplete="off">
+            </div>
+
             <div class="stats" id="stats-panel">
                 <span id="img-count">Images: 0</span>
                 <span id="pdf-size">Size: --</span>
@@ -307,7 +314,6 @@
 
 <script>
     // --- State Management ---
-    // We store the heavy base64 data in a Map tied to a unique ID to keep the DOM light.
     const imageStore = new Map(); 
     let generatedPdfBlob = null;
 
@@ -323,12 +329,13 @@
     const themeBtn = document.getElementById('theme-btn');
     const imgCountText = document.getElementById('img-count');
     const pdfSizeText = document.getElementById('pdf-size');
+    const fileNameInput = document.getElementById('file-name-input'); // [ADDED DOM REFERENCE]
 
     // --- Initialize Drag & Drop Reordering ---
     new Sortable(imageList, {
         animation: 200,
         ghostClass: 'sortable-ghost',
-        delay: 100, // Helps prevent accidental drags when scrolling on mobile
+        delay: 100, 
         delayOnTouchOnly: true
     });
 
@@ -366,12 +373,11 @@
 
     fileInput.addEventListener('change', (e) => {
         processFiles(e.target.files);
-        fileInput.value = ''; // Reset so same file can be selected again
+        fileInput.value = ''; 
     });
 
     // --- Core Logic: Read Files & Create Previews ---
     function processFiles(files) {
-        // Hide download section if user adds new files
         downloadSection.style.display = 'none';
         pdfSizeText.innerText = 'Size: --';
 
@@ -379,27 +385,19 @@
             if (!file.type.startsWith('image/')) return;
 
             const id = 'img_' + Math.random().toString(36).substring(2, 11);
-            
-            // 1. Create fast object URL for instant UI preview
             const previewUrl = URL.createObjectURL(file);
-            
-            // 2. Read as DataURL for jsPDF processing
             const reader = new FileReader();
+            
             reader.onload = (e) => {
                 const dataUrl = e.target.result;
-                
-                // 3. Get actual image dimensions for correct aspect ratio later
                 const imgObj = new Image();
                 imgObj.onload = () => {
-                    // Store the data securely in memory
                     imageStore.set(id, {
                         dataUrl: dataUrl,
                         width: imgObj.width,
                         height: imgObj.height,
-                        type: file.type === 'image/png' ? 'PNG' : 'JPEG' // Normalize format for jsPDF
+                        type: file.type === 'image/png' ? 'PNG' : 'JPEG'
                     });
-                    
-                    // 4. Render thumbnail to DOM
                     createThumbnail(id, previewUrl);
                 };
                 imgObj.src = dataUrl;
@@ -411,7 +409,7 @@
     function createThumbnail(id, src) {
         const li = document.createElement('li');
         li.className = 'image-item';
-        li.dataset.id = id; // Tie DOM element to memory store
+        li.dataset.id = id;
 
         const img = document.createElement('img');
         img.src = src;
@@ -429,12 +427,11 @@
     }
 
     function removeImage(liElement, id, previewUrl) {
-        // Smooth removal animation
         liElement.classList.add('removing');
         setTimeout(() => {
             liElement.remove();
-            imageStore.delete(id); // Free up memory
-            URL.revokeObjectURL(previewUrl); // Cleanup blob URL
+            imageStore.delete(id);
+            URL.revokeObjectURL(previewUrl);
             updateStats();
             downloadSection.style.display = 'none';
             pdfSizeText.innerText = 'Size: --';
@@ -452,13 +449,11 @@
         const items = Array.from(imageList.children);
         if (items.length === 0) return;
 
-        // UI Loading State
         convertBtn.disabled = true;
         loader.style.display = 'block';
         convertText.innerText = 'Generating...';
         downloadSection.style.display = 'none';
 
-        // Async execution to allow UI spinner to render
         setTimeout(() => {
             try {
                 generatePDF(items);
@@ -486,7 +481,6 @@
         const maxImgWidth = pdfWidth - (margin * 2);
         const maxImgHeight = pdfHeight - (margin * 2);
 
-        // Iterate through DOM elements to respect user's Drag & Drop ordering
         domItems.forEach((li, index) => {
             if (index > 0) doc.addPage(); 
 
@@ -495,7 +489,6 @@
 
             if (!imgData) return;
 
-            // Calculate aspect ratio to fit image entirely within the page bounds without stretching
             const widthRatio = maxImgWidth / imgData.width;
             const heightRatio = maxImgHeight / imgData.height;
             const bestRatio = Math.min(widthRatio, heightRatio);
@@ -503,21 +496,16 @@
             const finalW = imgData.width * bestRatio;
             const finalH = imgData.height * bestRatio;
 
-            // Center the image vertically and horizontally
             const xOffset = margin + ((maxImgWidth - finalW) / 2);
             const yOffset = margin + ((maxImgHeight - finalH) / 2);
 
             doc.addImage(imgData.dataUrl, imgData.type, xOffset, yOffset, finalW, finalH);
         });
 
-        // Generate final file in memory
         generatedPdfBlob = doc.output('blob');
-        
-        // Calculate and display estimated size
         const sizeInMB = (generatedPdfBlob.size / (1024 * 1024)).toFixed(2);
         pdfSizeText.innerText = `Size: ~${sizeInMB} MB`;
 
-        // Restore UI
         resetConvertButton();
         downloadSection.style.display = 'block';
     }
@@ -532,10 +520,21 @@
     downloadBtn.addEventListener('click', () => {
         if (!generatedPdfBlob) return;
         
+        // [ADDED LOGIC] Get clean input text string, use fallback if empty string detected
+        let finalFileName = fileNameInput.value.trim();
+        if (!finalFileName) {
+            finalFileName = 'AS_Images_to_PDF';
+        }
+
+        // [ADDED LOGIC] Append extension conditionally if it's absent
+        if (!finalFileName.toLowerCase().endsWith('.pdf')) {
+            finalFileName += '.pdf';
+        }
+        
         const url = URL.createObjectURL(generatedPdfBlob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `AS_Images_to_PDF_${new Date().getTime()}.pdf`;
+        a.download = finalFileName; // [UPDATED LOGIC] Assigning custom evaluated filename string
         document.body.appendChild(a);
         a.click();
         
