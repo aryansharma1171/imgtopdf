@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>A.S Img to PDF</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
@@ -46,7 +46,7 @@
             transition: background-color 0.3s, color 0.3s;
             padding: 24px;
         }
-        .container { max-width: 1100px; margin: 0 auto; }
+        .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100vh - 48px); }
 
         /* --- Header --- */
         header {
@@ -75,9 +75,7 @@
             grid-template-columns: 320px 1fr;
             gap: 24px;
             align-items: start;
-        }
-        @media (max-width: 800px) {
-            .layout { grid-template-columns: 1fr; }
+            flex: 1;
         }
 
         /* --- Cards --- */
@@ -99,7 +97,6 @@
         .form-group { margin-bottom: 16px; }
         .form-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem;}
         
-        /* [ADDED/UPDATED STYLING] Unified styling for select and text input elements */
         select, input[type="text"] {
             width: 100%;
             padding: 10px 12px;
@@ -172,8 +169,25 @@
             height: 100%;
             object-fit: cover;
             display: block;
-            pointer-events: none; /* Prevents dragging the image instead of the item */
+            pointer-events: none;
         }
+        
+        /* Image Number Badge */
+        .image-number {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            background: var(--primary);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 12px;
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+
         .remove-btn {
             position: absolute;
             top: 6px;
@@ -182,8 +196,8 @@
             color: white;
             border: none;
             border-radius: 50%;
-            width: 26px;
-            height: 26px;
+            width: 28px;
+            height: 28px;
             cursor: pointer;
             font-size: 14px;
             display: flex;
@@ -194,6 +208,27 @@
             z-index: 10;
         }
         .remove-btn:hover { background: var(--danger-hover); transform: scale(1.1); }
+
+        /* View Full Screen Button */
+        .view-btn {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            transition: var(--transition);
+            z-index: 10;
+        }
+        .view-btn:hover { background: var(--primary-hover); transform: scale(1.1); }
 
         /* --- Stats --- */
         .stats {
@@ -243,6 +278,138 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
         #download-section { display: none; margin-top: 16px; animation: popIn 0.3s ease; }
+
+        /* --- Lightbox / Full Screen Preview --- */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .lightbox.active {
+            display: flex;
+            opacity: 1;
+        }
+        .lightbox img {
+            max-width: 90vw;
+            max-height: 80vh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            user-select: none;
+        }
+        .lightbox-controls {
+            position: absolute;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 0 16px;
+            pointer-events: none;
+        }
+        .lightbox-btn {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 50px; height: 50px;
+            font-size: 24px;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .lightbox-btn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.9); border-color: white; transform: scale(1.05); }
+        .lightbox-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .lightbox-close {
+            position: absolute;
+            top: 20px; right: 20px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 44px; height: 44px;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1001;
+            transition: all 0.2s;
+        }
+        .lightbox-close:hover { background: rgba(0, 0, 0, 0.9); border-color: white; transform: scale(1.05); }
+        .lightbox-counter {
+            position: absolute;
+            bottom: 30px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            background: rgba(0,0,0,0.6);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        /* --- Support Footer --- */
+        .app-footer {
+            margin-top: 40px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .app-footer p {
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .contact-links {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .contact-links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .contact-links a:hover {
+            color: var(--primary-hover);
+            text-decoration: underline;
+        }
+
+        /* --- Mobile Responsiveness Enhancements --- */
+        @media (max-width: 800px) {
+            .layout { 
+                /* Change layout so Upload appears first on mobile */
+                display: flex;
+                flex-direction: column;
+            }
+            main.card { order: 1; width: 100%; }
+            aside.card { order: 2; width: 100%; }
+            
+            .image-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+        }
+
+        @media (max-width: 500px) {
+            body { padding: 16px; }
+            .card { padding: 16px; }
+            h1 { font-size: 1.6rem; }
+            
+            .drop-zone { padding: 32px 16px; }
+            
+            .lightbox-btn { width: 44px; height: 44px; font-size: 20px; }
+            .lightbox-controls { padding: 0 8px; }
+            .lightbox-img { max-width: 95vw; }
+            .lightbox-counter { font-size: 1rem; bottom: 20px; }
+        }
     </style>
 </head>
 <body>
@@ -310,12 +477,33 @@
                 </ul>
         </main>
     </div>
+    
+    <!-- Support / Contact Section -->
+    <footer class="app-footer">
+        <p>Support & Contact</p>
+        <div class="contact-links">
+            <a href="mailto:aryansharma98g@gmail.com">aryansharma98g@gmail.com</a>
+            <a href="mailto:etho98g@gmail.com">etho98g@gmail.com</a>
+        </div>
+    </footer>
+</div>
+
+<!-- Lightbox / Full Screen Preview Overlay -->
+<div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightbox-close">&times;</button>
+    <div class="lightbox-controls">
+        <button class="lightbox-btn" id="lightbox-prev">&#10094;</button>
+        <button class="lightbox-btn" id="lightbox-next">&#10095;</button>
+    </div>
+    <img id="lightbox-img" src="" alt="Full screen preview">
+    <div class="lightbox-counter" id="lightbox-counter">Image 1 of 5</div>
 </div>
 
 <script>
     // --- State Management ---
     const imageStore = new Map(); 
     let generatedPdfBlob = null;
+    let currentLightboxIndex = 0; // Tracks currently viewed image in lightbox
 
     // --- DOM Elements ---
     const dropZone = document.getElementById('drop-zone');
@@ -329,14 +517,34 @@
     const themeBtn = document.getElementById('theme-btn');
     const imgCountText = document.getElementById('img-count');
     const pdfSizeText = document.getElementById('pdf-size');
-    const fileNameInput = document.getElementById('file-name-input'); // [ADDED DOM REFERENCE]
+    const fileNameInput = document.getElementById('file-name-input');
+    
+    // Lightbox DOM Elements
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCounter = document.getElementById('lightbox-counter');
+    const lightboxPrev = document.getElementById('lightbox-prev');
+    const lightboxNext = document.getElementById('lightbox-next');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    // --- Dynamic Numbering Update ---
+    function updateImageNumbers() {
+        const items = imageList.children;
+        for (let i = 0; i < items.length; i++) {
+            const numBadge = items[i].querySelector('.image-number');
+            if (numBadge) {
+                numBadge.innerText = i + 1;
+            }
+        }
+    }
 
     // --- Initialize Drag & Drop Reordering ---
     new Sortable(imageList, {
         animation: 200,
         ghostClass: 'sortable-ghost',
         delay: 100, 
-        delayOnTouchOnly: true
+        delayOnTouchOnly: true,
+        onEnd: updateImageNumbers // Auto-renumber on drag and drop reorder
     });
 
     // --- Theme Toggle ---
@@ -414,15 +622,31 @@
         const img = document.createElement('img');
         img.src = src;
 
-        const btn = document.createElement('button');
-        btn.className = 'remove-btn';
-        btn.innerHTML = '✕';
-        btn.onclick = () => removeImage(li, id, src);
+        const numBadge = document.createElement('div');
+        numBadge.className = 'image-number';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'remove-btn';
+        removeBtn.innerHTML = '✕';
+        removeBtn.onclick = () => removeImage(li, id, src);
+
+        // View Full Screen Button
+        const viewBtn = document.createElement('button');
+        viewBtn.className = 'view-btn';
+        viewBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+        viewBtn.title = "View Full Screen";
+        viewBtn.onclick = () => {
+            const currentIndex = Array.from(imageList.children).indexOf(li);
+            openLightbox(currentIndex);
+        };
 
         li.appendChild(img);
-        li.appendChild(btn);
+        li.appendChild(numBadge);
+        li.appendChild(removeBtn);
+        li.appendChild(viewBtn);
         imageList.appendChild(li);
 
+        updateImageNumbers(); // Auto-renumber on add
         updateStats();
     }
 
@@ -432,6 +656,7 @@
             liElement.remove();
             imageStore.delete(id);
             URL.revokeObjectURL(previewUrl);
+            updateImageNumbers(); // Auto-renumber on delete
             updateStats();
             downloadSection.style.display = 'none';
             pdfSizeText.innerText = 'Size: --';
@@ -443,6 +668,79 @@
         imgCountText.innerText = `Images: ${count}`;
         convertBtn.disabled = count === 0;
     }
+
+    // --- Lightbox / Full Screen Preview Logic ---
+    function openLightbox(index) {
+        if (imageList.children.length === 0) return;
+        currentLightboxIndex = index;
+        updateLightbox();
+        lightbox.classList.add('active');
+        document.body.style.overflow = 'hidden'; // Prevent scrolling background
+    }
+
+    function closeLightbox() {
+        lightbox.classList.remove('active');
+        setTimeout(() => { lightboxImg.src = ''; }, 300); // Clear image after animation
+        document.body.style.overflow = ''; // Restore scrolling
+    }
+
+    function updateLightbox() {
+        const items = imageList.children;
+        const total = items.length;
+        
+        if (currentLightboxIndex < 0) currentLightboxIndex = 0;
+        if (currentLightboxIndex >= total) currentLightboxIndex = total - 1;
+
+        const currentItem = items[currentLightboxIndex];
+        const imgSrc = currentItem.querySelector('img').src; // Get preview URL
+        
+        lightboxImg.src = imgSrc;
+        lightboxCounter.innerText = `Image ${currentLightboxIndex + 1} of ${total}`;
+
+        lightboxPrev.disabled = currentLightboxIndex === 0;
+        lightboxNext.disabled = currentLightboxIndex === total - 1;
+    }
+
+    // Lightbox Event Listeners
+    lightboxClose.addEventListener('click', closeLightbox);
+    
+    lightboxPrev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (currentLightboxIndex > 0) {
+            currentLightboxIndex--;
+            updateLightbox();
+        }
+    });
+
+    lightboxNext.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (currentLightboxIndex < imageList.children.length - 1) {
+            currentLightboxIndex++;
+            updateLightbox();
+        }
+    });
+
+    // Close lightbox if clicking on background overlay
+    lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) {
+            closeLightbox();
+        }
+    });
+
+    // Add keyboard support (Escape to close, Arrows to navigate)
+    document.addEventListener('keydown', (e) => {
+        if (!lightbox.classList.contains('active')) return;
+        
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft' && currentLightboxIndex > 0) {
+            currentLightboxIndex--;
+            updateLightbox();
+        }
+        if (e.key === 'ArrowRight' && currentLightboxIndex < imageList.children.length - 1) {
+            currentLightboxIndex++;
+            updateLightbox();
+        }
+    });
 
     // --- PDF Generation Logic ---
     convertBtn.addEventListener('click', () => {
@@ -500,6 +798,12 @@
             const yOffset = margin + ((maxImgHeight - finalH) / 2);
 
             doc.addImage(imgData.dataUrl, imgData.type, xOffset, yOffset, finalW, finalH);
+
+            // Add Page Number to the bottom center of the PDF
+            doc.setFontSize(10);
+            doc.setTextColor(150, 150, 150);
+            const textY = pdfHeight - (margin > 0 ? margin / 2 : 8);
+            doc.text(`Page ${index + 1}`, pdfWidth / 2, textY, { align: 'center' });
         });
 
         generatedPdfBlob = doc.output('blob');
@@ -520,13 +824,11 @@
     downloadBtn.addEventListener('click', () => {
         if (!generatedPdfBlob) return;
         
-        // [ADDED LOGIC] Get clean input text string, use fallback if empty string detected
         let finalFileName = fileNameInput.value.trim();
         if (!finalFileName) {
             finalFileName = 'AS_Images_to_PDF';
         }
 
-        // [ADDED LOGIC] Append extension conditionally if it's absent
         if (!finalFileName.toLowerCase().endsWith('.pdf')) {
             finalFileName += '.pdf';
         }
@@ -534,7 +836,7 @@
         const url = URL.createObjectURL(generatedPdfBlob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = finalFileName; // [UPDATED LOGIC] Assigning custom evaluated filename string
+        a.download = finalFileName; 
         document.body.appendChild(a);
         a.click();
         
