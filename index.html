@@ -584,7 +584,7 @@
         fileInput.value = ''; 
     });
 
-    // --- Core Logic: Read Files & Create Previews ---
+    // --- Core Logic: Read Files, Normalize EXIF, & Create Previews ---
     function processFiles(files) {
         downloadSection.style.display = 'none';
         pdfSizeText.innerText = 'Size: --';
@@ -597,18 +597,33 @@
             const reader = new FileReader();
             
             reader.onload = (e) => {
-                const dataUrl = e.target.result;
                 const imgObj = new Image();
                 imgObj.onload = () => {
+                    // Create a canvas to normalize EXIF orientation. 
+                    // Modern browsers automatically apply EXIF rotations when drawing to canvas.
+                    const canvas = document.createElement('canvas');
+                    canvas.width = imgObj.naturalWidth;
+                    canvas.height = imgObj.naturalHeight;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Draw image onto canvas to strip EXIF and physically align pixels
+                    ctx.drawImage(imgObj, 0, 0);
+
+                    // Convert back to dataURL.
+                    const isPng = file.type === 'image/png';
+                    const outType = isPng ? 'image/png' : 'image/jpeg';
+                    const normalizedDataUrl = canvas.toDataURL(outType, 0.95);
+
                     imageStore.set(id, {
-                        dataUrl: dataUrl,
-                        width: imgObj.width,
-                        height: imgObj.height,
-                        type: file.type === 'image/png' ? 'PNG' : 'JPEG'
+                        dataUrl: normalizedDataUrl,
+                        width: canvas.width,
+                        height: canvas.height,
+                        type: isPng ? 'PNG' : 'JPEG'
                     });
+                    
                     createThumbnail(id, previewUrl);
                 };
-                imgObj.src = dataUrl;
+                imgObj.src = e.target.result;
             };
             reader.readAsDataURL(file);
         });
